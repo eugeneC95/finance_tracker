@@ -1,4 +1,4 @@
-const CACHE = 'ft-v160';
+const CACHE = 'ft-v161';
 const SHELL = [
   './build-id.js',
   './lock.html',

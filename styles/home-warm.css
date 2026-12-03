@@ -398,26 +398,23 @@ body.dark #page-home .home-health__bar { background: rgba(255, 255, 255, 0.1); }
   font-size: var(--f-sm);
 }
 .hf-sink__intro { margin: 0 0 12px; color: var(--hw-ink2); font-size: var(--f-sm); }
-.hf-sink__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 10px;
-}
+.hf-sink__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .hf-sink__item {
   --tone-bg: var(--hw-bg);
   --tone-ink: var(--hw-coral-ink);
-  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
   border-radius: 18px;
   background: var(--tone-bg);
 }
 .hf-sink__item--funded { --tone-bg: var(--hw-mint); --tone-ink: var(--hw-mint-ink); }
 .hf-sink__item--due { --tone-bg: var(--hw-butter); --tone-ink: var(--hw-butter-ink); }
 .hf-sink__item--behind { --tone-bg: var(--hw-rose); --tone-ink: var(--hw-rose-ink); }
-.hf-sink__top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.hf-sink__top strong { color: var(--hw-ink); font-weight: 800; }
+.hf-sink__info { flex: 1; min-width: 0; }
+.hf-sink__top { display: flex; align-items: center; gap: 8px; }
+.hf-sink__top strong { color: var(--hw-ink); font-weight: 800; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hf-sink__badge {
   flex: none;
   padding: 2px 8px;
@@ -428,28 +425,54 @@ body.dark #page-home .home-health__bar { background: rgba(255, 255, 255, 0.1); }
   font-weight: 800;
 }
 body.dark .hf-sink__badge { background: rgba(255, 255, 255, 0.08); }
-.hf-sink__meta { color: var(--hw-ink2); font-size: var(--f-xs); margin: 4px 0 8px; }
-.hf-sink__bar { height: 8px; border-radius: 999px; background: var(--hw-line); overflow: hidden; }
-.hf-sink__item:not(.hf-sink__item--ok) .hf-sink__bar { background: rgba(255, 255, 255, 0.6); }
+.hf-sink__meta { color: var(--hw-ink2); font-size: var(--f-sm); margin: 3px 0 8px; }
+.hf-sink__meta b { color: var(--hw-ink); }
+.hf-sink__bar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.7); overflow: hidden; }
+.hf-sink__item--ok .hf-sink__bar { background: var(--hw-line); }
 body.dark .hf-sink__item .hf-sink__bar { background: rgba(255, 255, 255, 0.1); }
 .hf-sink__bar span { display: block; height: 100%; border-radius: 999px; background: var(--tone-ink); }
-.hf-sink__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
-.hf-sink__btn {
+.hf-sink__links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
+.hf-sink__link {
   border: none;
-  border-radius: 999px;
-  padding: 6px 12px;
-  background: var(--hw-card);
+  padding: 4px 0;
+  background: none;
   color: var(--hw-ink2);
   font: inherit;
   font-size: var(--f-xs);
   font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--hw-line);
   cursor: pointer;
 }
-.hf-sink__btn--main { background: var(--tone-ink); color: #fff; }
-body.dark .hf-sink__btn--main { color: #221a16; }
-.hf-sink__tools { display: flex; gap: 4px; margin-left: auto; }
-.hf-sink__btn--icon { width: 28px; height: 28px; padding: 0; color: var(--hw-ink3); }
-.hf-sink__add { margin-top: 12px; }
+.hf-sink__link:hover { color: var(--hw-ink); }
+.hf-sink__link--del { color: var(--hw-rose-ink); margin-left: auto; }
+.hf-sink__cta {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 112px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 16px;
+  background: var(--tone-ink);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transition: transform 0.15s ease;
+}
+.hf-sink__cta small { font-size: var(--f-xs); font-weight: 600; opacity: 0.9; }
+.hf-sink__cta:hover { transform: translateY(-1px); }
+.hf-sink__cta:active { transform: scale(0.97); }
+body.dark .hf-sink__cta { color: #221a16; }
+@media (max-width: 480px) {
+  .hf-sink__item { flex-direction: column; align-items: stretch; }
+  .hf-sink__cta { flex-direction: row; justify-content: center; gap: 6px; padding: 12px; }
+}.hf-sink__add { margin-top: 12px; }
 .hf-sink__add summary {
   cursor: pointer;
   color: var(--hw-coral-ink);

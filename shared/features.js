@@ -1297,21 +1297,22 @@ function renderHomeSinking_() {
         '<ul class="hf-sink__list">' + rows.map(function(x) {
           var f = x.f, p = x.p;
           var when = p.daysLeft < 0 ? 'overdue' : p.daysLeft === 0 ? 'due today' : p.daysLeft <= 60 ? 'in ' + p.daysLeft + ' days' : 'in ' + Math.round(p.daysLeft / 30.44) + ' months';
+          var funded = p.status === 'funded';
           return '<li class="hf-sink__item hf-sink__item--' + p.status + '">' +
+            '<div class="hf-sink__info">' +
             '<div class="hf-sink__top"><strong>' + esc(f.name) + '</strong>' +
             '<span class="hf-sink__badge">' + statusLbl[p.status] + '</span></div>' +
-            '<div class="hf-sink__meta">' + fmt(f.saved) + ' of ' + fmt(f.target) + ' \u00b7 ' + when + '</div>' +
+            '<div class="hf-sink__meta"><b>' + fmt(f.saved) + '</b> of ' + fmt(f.target) + ' \u00b7 ' + when + '</div>' +
             '<div class="hf-sink__bar"><span style="width:' + p.pct + '%"></span></div>' +
-            '<div class="hf-sink__actions">' +
-            (p.status === 'funded'
-              ? '<button type="button" class="hf-sink__btn hf-sink__btn--main" data-sink-paid="' + f.id + '">Paid \u2014 restart for next year</button>'
-              : '<button type="button" class="hf-sink__btn hf-sink__btn--main" data-sink-add="' + f.id + '">Set aside ' + fmt(Math.ceil(p.perMonth)) + '</button>' +
-                '<button type="button" class="hf-sink__btn" data-sink-paid="' + f.id + '">Paid</button>') +
-            '<span class="hf-sink__tools">' +
-            '<button type="button" class="hf-sink__btn hf-sink__btn--icon" data-sink-edit="' + f.id + '" aria-label="Edit saved amount" title="Edit saved amount">\u270e</button>' +
-            '<button type="button" class="hf-sink__btn hf-sink__btn--icon" data-sink-del="' + f.id + '" aria-label="Delete fund" title="Delete fund">\u2715</button>' +
-            '</span>' +
-            '</div></li>';
+            '<div class="hf-sink__links">' +
+            (funded ? '' : '<button type="button" class="hf-sink__link" data-sink-paid="' + f.id + '">Mark paid</button>') +
+            '<button type="button" class="hf-sink__link" data-sink-edit="' + f.id + '">Edit amount</button>' +
+            '<button type="button" class="hf-sink__link hf-sink__link--del" data-sink-del="' + f.id + '">Delete</button>' +
+            '</div></div>' +
+            (funded
+              ? '<button type="button" class="hf-sink__cta" data-sink-paid="' + f.id + '"><small>Paid the bill?</small>Restart</button>'
+              : '<button type="button" class="hf-sink__cta" data-sink-add="' + f.id + '"><small>Set aside</small>' + fmt(Math.ceil(p.perMonth)) + '</button>') +
+            '</li>';
         }).join('') + '</ul>'
       : '<p class="hf-sink__intro">Big yearly costs like road tax, insurance or festive spending are easier when you save a little every month. Add one to get a monthly amount.</p>') +
     '<details class="hf-sink__add"' + (rows.length ? '' : ' open') + '><summary>+ Add a fund</summary>' +
