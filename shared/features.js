@@ -10,6 +10,7 @@ const KEY_LAST_CAT = 'lastcat_v1';
 const KEY_CAT_RULES = 'cat_rules_v1';
 const KEY_SAVGOAL  = 'savings_goal_v1';
 const KEY_BUD_ROLL = 'budget_rollover_v1';
+const KEY_SINKING  = 'sinking_funds_v1';
 
 // ╔══════════════════════════════════════════════════════════╗
 //   STATE (shared with app.js via globals)
@@ -20,6 +21,7 @@ var budgets      = {};   // {catName: amount}
 var budgetRollover = {}; // {catName: true|false}
 var catRules     = {};   // normalized merchant key -> category name
 var savingsGoal  = null; // { target, byDate, startDate }
+var sinkingFunds = [];   // [{id,name,target,dueDate,saved}]
 var selectedTrendYm = null;
 
 // ╔══════════════════════════════════════════════════════════╗
@@ -38,7 +40,7 @@ function loadFeatures() {
     return;
   }
   var gen = typeof _storageReadGen !== 'undefined' ? _storageReadGen : 0;
-  chromeStorage.local.get([KEY_REC, KEY_NWH, KEY_BUD, KEY_LAST_CAT, KEY_CAT_RULES, KEY_SAVGOAL, KEY_BUD_ROLL], function(r) {
+  chromeStorage.local.get([KEY_REC, KEY_NWH, KEY_BUD, KEY_LAST_CAT, KEY_CAT_RULES, KEY_SAVGOAL, KEY_BUD_ROLL, KEY_SINKING], function(r) {
     if (typeof _storageReadGen !== 'undefined' && gen !== _storageReadGen) return;
     recurring    = r[KEY_REC]      || [];
     networthHist = r[KEY_NWH]      || [];
@@ -46,6 +48,7 @@ function loadFeatures() {
     budgetRollover = r[KEY_BUD_ROLL] || {};
     catRules     = r[KEY_CAT_RULES] || {};
     savingsGoal  = r[KEY_SAVGOAL] || null;
+    sinkingFunds = r[KEY_SINKING] || [];
 
     // Restore last used category
     var lastCat = r[KEY_LAST_CAT];
@@ -59,6 +62,7 @@ function loadFeatures() {
     renderRecurring();
     renderBudgets();
     renderSavingsGoal();
+    renderHomeSinking_();
     maybeNotifyUpcomingRecurring_();
     if (typeof ensureNetWorthHistory_ === 'function') ensureNetWorthHistory_();
     else if (typeof renderAllNetWorthCharts === 'function') renderAllNetWorthCharts();
@@ -71,6 +75,7 @@ function saveNWH()  { chromeStorage.local.set({[KEY_NWH]:  networthHist}); }
 function saveBud()  { chromeStorage.local.set({[KEY_BUD]:  budgets}); }
 function saveBudRoll() { chromeStorage.local.set({ [KEY_BUD_ROLL]: budgetRollover }); }
 function saveSavGoal() { chromeStorage.local.set({ [KEY_SAVGOAL]: savingsGoal }); }
+function saveSinking() { chromeStorage.local.set({ [KEY_SINKING]: sinkingFunds }); }
 function saveCatRules() { chromeStorage.local.set({ [KEY_CAT_RULES]: catRules }); }
 
 function ftCatSuggestCore_() {
@@ -920,6 +925,7 @@ function renderHomeDashboard() {
 
   renderHomeNwMini_();
   renderHomeHealth_();
+  renderHomeSinking_();
 
   var tw = document.getElementById('today-widget');
   if (tw) tw.hidden = true;
@@ -1252,6 +1258,144 @@ function renderHomeHealth_() {
     '<p class="home-health__next"><strong>Next step:</strong> ' + esc(r.nextStep) + '</p>' +
     '<p class="ft-note" style="margin:0">Based on the last 3 full months. EPF excluded from emergency cash.</p>' +
     '</div>';
+}
+
+var SINKING_PRESETS_ = [
+  { name: 'Road tax', target: 90 },
+  { name: 'Car insurance', target: 1500 },
+  { name: 'Festive season', target: 2000 },
+  { name: 'Annual subscriptions', target: 600 },
+];
+
+function sinkingPlans_() {
+  var plan = ftCore_().planSinkingFund;
+  if (!plan) return [];
+  return (sinkingFunds || []).map(function(f) { return { f: f, p: plan(f) }; })
+    .sort(function(a, b) { return a.p.daysLeft - b.p.daysLeft; });
+}
+
+function sinkingMonthlyTotal_() {
+  return sinkingPlans_().reduce(function(a, x) { return a + x.p.perMonth; }, 0);
+}
+
+function renderHomeSinking_() {
+  var el = document.getElementById('home-sinking');
+  if (!el || !ftCore_().planSinkingFund) return;
+  var rows = sinkingPlans_();
+  var total = sinkingMonthlyTotal_();
+  var statusLbl = { funded: 'Ready', due: 'Due soon', behind: 'Behind', ok: 'On track' };
+  var nextYear = new Date();
+  nextYear.setFullYear(nextYear.getFullYear() + 1);
+  var defDue = nextYear.toISOString().slice(0, 10);
+
+  el.innerHTML =
+    '<div class="panel-hd"><span class="panel-title">Sinking funds</span>' +
+    (rows.length ? '<span class="hf-sink__total">' + fmt(total) + '/mo</span>' : '') + '</div>' +
+    '<div class="panel-bd">' +
+    (rows.length
+      ? '<p class="hf-sink__intro">Set this aside each month so yearly bills never catch you off guard.</p>' +
+        '<ul class="hf-sink__list">' + rows.map(function(x) {
+          var f = x.f, p = x.p;
+          var when = p.daysLeft < 0 ? 'overdue' : p.daysLeft === 0 ? 'due today' : p.daysLeft <= 60 ? 'in ' + p.daysLeft + ' days' : 'in ' + Math.round(p.daysLeft / 30.44) + ' months';
+          return '<li class="hf-sink__item hf-sink__item--' + p.status + '">' +
+            '<div class="hf-sink__top"><strong>' + esc(f.name) + '</strong>' +
+            '<span class="hf-sink__badge">' + statusLbl[p.status] + '</span></div>' +
+            '<div class="hf-sink__meta">' + fmt(f.saved) + ' of ' + fmt(f.target) + ' \u00b7 ' + when + '</div>' +
+            '<div class="hf-sink__bar"><span style="width:' + p.pct + '%"></span></div>' +
+            '<div class="hf-sink__actions">' +
+            (p.status === 'funded'
+              ? '<button type="button" class="hf-sink__btn hf-sink__btn--main" data-sink-paid="' + f.id + '">Paid \u2014 restart for next year</button>'
+              : '<button type="button" class="hf-sink__btn hf-sink__btn--main" data-sink-add="' + f.id + '">Set aside ' + fmt(Math.ceil(p.perMonth)) + '</button>' +
+                '<button type="button" class="hf-sink__btn" data-sink-paid="' + f.id + '">Paid</button>') +
+            '<span class="hf-sink__tools">' +
+            '<button type="button" class="hf-sink__btn hf-sink__btn--icon" data-sink-edit="' + f.id + '" aria-label="Edit saved amount" title="Edit saved amount">\u270e</button>' +
+            '<button type="button" class="hf-sink__btn hf-sink__btn--icon" data-sink-del="' + f.id + '" aria-label="Delete fund" title="Delete fund">\u2715</button>' +
+            '</span>' +
+            '</div></li>';
+        }).join('') + '</ul>'
+      : '<p class="hf-sink__intro">Big yearly costs like road tax, insurance or festive spending are easier when you save a little every month. Add one to get a monthly amount.</p>') +
+    '<details class="hf-sink__add"' + (rows.length ? '' : ' open') + '><summary>+ Add a fund</summary>' +
+    '<div class="hf-sink__presets">' + SINKING_PRESETS_.map(function(s, i) {
+      return '<button type="button" class="hf-sink__preset" data-sink-preset="' + i + '">' + esc(s.name) + '</button>';
+    }).join('') + '</div>' +
+    '<div class="hf-sink__form">' +
+    '<input type="text" id="sink-name" placeholder="What for?" maxlength="40" aria-label="Fund name"/>' +
+    '<input type="number" id="sink-target" placeholder="Amount (RM)" min="1" step="1" inputmode="decimal" aria-label="Target amount"/>' +
+    '<input type="date" id="sink-due" value="' + defDue + '" aria-label="Due date"/>' +
+    '<button type="button" class="btn btn-primary" id="sink-save">Add</button>' +
+    '</div></details>' +
+    '</div>';
+
+  function byId(id) {
+    return (sinkingFunds || []).find(function(f) { return String(f.id) === String(id); });
+  }
+  function commit(msg) {
+    saveSinking();
+    renderHomeSinking_();
+    renderHomeAttention_(false);
+    if (msg && typeof showToast === 'function') showToast(msg);
+  }
+  el.querySelectorAll('[data-sink-add]').forEach(function(b) {
+    b.addEventListener('click', function() {
+      var x = byId(b.getAttribute('data-sink-add'));
+      if (!x) return;
+      var amt = Math.ceil(ftCore_().planSinkingFund(x).perMonth);
+      x.saved = Math.round(((Number(x.saved) || 0) + amt) * 100) / 100;
+      commit(fmt(amt) + ' set aside for ' + x.name);
+    });
+  });
+  el.querySelectorAll('[data-sink-paid]').forEach(function(b) {
+    b.addEventListener('click', function() {
+      var x = byId(b.getAttribute('data-sink-paid'));
+      if (!x) return;
+      var rolled = ftCore_().rollSinkingFund(x);
+      Object.assign(x, rolled);
+      commit(x.name + ' restarted \u2014 next due ' + x.dueDate);
+    });
+  });
+  el.querySelectorAll('[data-sink-edit]').forEach(function(b) {
+    b.addEventListener('click', function() {
+      var x = byId(b.getAttribute('data-sink-edit'));
+      if (!x) return;
+      var v = prompt('How much is saved for ' + x.name + ' so far? (RM)', String(x.saved || 0));
+      if (v == null) return;
+      var n = parseFloat(v);
+      if (!isFinite(n) || n < 0) return;
+      x.saved = Math.round(n * 100) / 100;
+      commit('Saved amount updated');
+    });
+  });
+  el.querySelectorAll('[data-sink-del]').forEach(function(b) {
+    b.addEventListener('click', function() {
+      var x = byId(b.getAttribute('data-sink-del'));
+      if (!x || !confirm('Delete the "' + x.name + '" fund?')) return;
+      sinkingFunds = sinkingFunds.filter(function(f) { return f !== x; });
+      commit('Fund deleted');
+    });
+  });
+  el.querySelectorAll('[data-sink-preset]').forEach(function(b) {
+    b.addEventListener('click', function() {
+      var s = SINKING_PRESETS_[Number(b.getAttribute('data-sink-preset'))];
+      document.getElementById('sink-name').value = s.name;
+      document.getElementById('sink-target').value = String(s.target);
+      document.getElementById('sink-target').focus();
+    });
+  });
+  var save = document.getElementById('sink-save');
+  if (save) {
+    save.addEventListener('click', function() {
+      var nameEl = document.getElementById('sink-name');
+      var tEl = document.getElementById('sink-target');
+      var dEl = document.getElementById('sink-due');
+      var name = String(nameEl.value || '').trim();
+      var target = parseFloat(tEl.value);
+      if (!name) { shake(nameEl); return; }
+      if (!isFinite(target) || target <= 0) { shake(tEl); return; }
+      if (!dEl.value) { shake(dEl); return; }
+      sinkingFunds.push({ id: Date.now(), name: name, target: Math.round(target * 100) / 100, dueDate: dEl.value, saved: 0 });
+      commit(name + ' added');
+    });
+  }
 }
 
 function renderCatRulesPanel_() {
@@ -1901,6 +2045,16 @@ function renderHomeAttention_(nearMonthEnd) {
     items.push({ tone: it.days <= 1 ? 'warn' : 'info', icon: 'recurring', title: (it.r.name || 'Bill') + ' due ' + when,
       note: fmt(it.r.amount), btn: 'Bills', tab: 'recurring' });
   });
+  sinkingPlans_().filter(function(x) { return x.p.status === 'due' || x.p.status === 'behind'; }).slice(0, 2).forEach(function(x) {
+    items.push({
+      tone: x.p.status === 'due' ? 'warn' : 'info',
+      icon: 'target',
+      title: x.f.name + (x.p.status === 'due' ? ' is due soon' : ' fund is behind'),
+      note: fmt(x.p.remaining) + ' still needed \u00b7 ' + fmt(Math.ceil(x.p.perMonth)) + '/mo',
+      btn: 'View',
+      scrollTo: 'home-sinking',
+    });
+  });
   var missed = typeof recurringMissedThisMonth_ === 'function' ? recurringMissedThisMonth_() : [];
   if (missed.length) {
     items.push({ tone: 'warn', icon: 'recurring', title: missed.length + ' recurring bill' + (missed.length === 1 ? '' : 's') + ' not logged',
@@ -1944,6 +2098,11 @@ function renderHomeAttention_(nearMonthEnd) {
   el.querySelectorAll('[data-att]').forEach(function(btn) {
     btn.addEventListener('click', function() {
       var it = items[Number(btn.getAttribute('data-att'))];
+      if (it.scrollTo) {
+        var target = document.getElementById(it.scrollTo);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       homeNavTab_(it.tab);
       if (it.filter && typeof activeFilter !== 'undefined') {
         activeFilter = it.filter;

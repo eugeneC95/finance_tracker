@@ -3899,6 +3899,7 @@ function exportData() {
     lastExpense:  lastExpenseTpl || null,
     lastIncome:   lastIncomeTpl || null,
     petrolLog:    (typeof petrolLog    !== 'undefined') ? petrolLog    : [],
+    sinkingFunds: (typeof sinkingFunds !== 'undefined') ? sinkingFunds : [],
   };
   const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
@@ -3975,6 +3976,7 @@ function importBackup(file) {
         if (d.savingsGoal !== undefined && typeof savingsGoal !== 'undefined') savingsGoal = d.savingsGoal;
         if (d.catRules     && typeof catRules     !== 'undefined') catRules     = d.catRules;
         if (d.petrolLog    && typeof petrolLog    !== 'undefined') petrolLog    = d.petrolLog;
+        if (Array.isArray(d.sinkingFunds) && typeof sinkingFunds !== 'undefined') sinkingFunds = d.sinkingFunds;
       } else {
         expRes = mergeByDateAmount(expenses, d.expenses); expenses = expRes.merged;
         incRes = mergeByDateAmount(incomes,  d.incomes);  incomes  = incRes.merged;
@@ -3984,6 +3986,7 @@ function importBackup(file) {
         }
         if (d.recurring    && typeof recurring    !== 'undefined') recurring    = mergeById(recurring, d.recurring);
         if (d.petrolLog    && typeof petrolLog    !== 'undefined') petrolLog    = mergeById(petrolLog, d.petrolLog);
+        if (Array.isArray(d.sinkingFunds) && typeof sinkingFunds !== 'undefined') sinkingFunds = mergeById(sinkingFunds, d.sinkingFunds);
         if (d.networthHist && typeof networthHist !== 'undefined') {
           const nDates = new Set(d.networthHist.map(n => n.date));
           networthHist = networthHist.filter(x => !nDates.has(x.date)).concat(d.networthHist);
@@ -4015,6 +4018,7 @@ function importBackup(file) {
       if (typeof saveSavGoal === 'function') saveSavGoal();
       if (typeof saveCatRules === 'function') saveCatRules();
       if (typeof savePetrol === 'function') savePetrol();
+      if (typeof saveSinking === 'function') saveSinking();
       render();
       if (ans === 'replace') {
         showToast('Data replaced from backup');

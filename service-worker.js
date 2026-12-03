@@ -1,4 +1,4 @@
-const CACHE = 'ft-v159';
+const CACHE = 'ft-v160';
 const SHELL = [
   './build-id.js',
   './lock.html',
@@ -26,6 +26,7 @@ const SHELL = [
   './shared/core/dom.js',
   './shared/core/dates.js',
   './shared/core/health.js',
+  './shared/core/sinking.js',
   './shared/app.js',
   './shared/features.js',
   './shared/extras.js',
