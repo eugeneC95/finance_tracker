@@ -458,7 +458,6 @@ function anomalyInsightLines_(ym, vm) {
 
 function renderHomeDashboard() {
   renderHomeOnboarding_();
-  renderHomeBudgetAlert_();
   if (typeof syncMonthChip_ === 'function') syncMonthChip_();
 
   var today = todayStr();
@@ -503,8 +502,18 @@ function renderHomeDashboard() {
     }
   }
 
+  var greetEl = document.getElementById('home-greeting');
+  if (greetEl) {
+    var hr = td.getHours();
+    greetEl.textContent = hr < 12 ? 'Good morning' : (hr < 18 ? 'Good afternoon' : 'Good evening');
+  }
+
   var netEl = document.getElementById('home-month-net');
+  var heroLbl = document.getElementById('home-hero-label');
   var isEmptyAccount = (!expenses || !expenses.length) && (!incomes || !incomes.length);
+  var env = isCurrentVm && typeof paydayEnvelope_ === 'function' ? paydayEnvelope_() : null;
+  var perDay = env ? env.leftover / Math.max(1, env.daysLeft + 1) : 0;
+  if (heroLbl) heroLbl.textContent = env ? 'Safe to spend today' : 'Net for ' + monthLbl;
   if (netEl) {
     if (document.body.classList.contains('ft-sync-loading')) {
       netEl.className = 'home-hero-card__value ft-skeleton';
@@ -512,6 +521,9 @@ function renderHomeDashboard() {
     } else if (isEmptyAccount) {
       netEl.textContent = 'Start tracking';
       netEl.className = 'home-hero-card__value';
+    } else if (env) {
+      netEl.textContent = fmt(Math.max(0, perDay));
+      netEl.className = 'home-hero-card__value' + (perDay <= 0 ? ' red' : '');
     } else {
       netEl.textContent = (monthNet >= 0 ? '+' : '\u2212') + fmt(Math.abs(monthNet));
       netEl.className = 'home-hero-card__value ' + (monthNet >= 0 ? 'green' : 'red');
@@ -521,11 +533,13 @@ function renderHomeDashboard() {
   if (subEl) {
     if (isEmptyAccount) {
       subEl.textContent = 'Add your first expense to see income, spending, and pace here.';
+    } else if (env) {
+      subEl.textContent = env.leftover <= 0
+        ? 'You\u2019re ' + fmt(Math.abs(env.leftover)) + ' over for this month \u2014 hold off on extras.'
+        : fmt(env.leftover) + ' left for the month' +
+          (env.remainingBills > 0 ? ' after ' + fmt(env.remainingBills) + ' in upcoming bills.' : '.');
     } else {
-      var pace = dayOfMonth > 0 ? (monthExp / dayOfMonth) * lastDay : monthExp;
-      subEl.textContent =
-        'Income ' + fmt(monthInc) + ' \u00b7 Spend ' + fmt(monthExp) +
-        (isCurrentVm && dayOfMonth > 0 ? ' \u00b7 Pace ~' + fmt(pace) + '/mo' : '');
+      subEl.textContent = 'Income ' + fmt(monthInc) + ' \u00b7 Spend ' + fmt(monthExp);
     }
   }
 
@@ -556,10 +570,9 @@ function renderHomeDashboard() {
     var expHint = prvExp > 0 ? (monthExp >= prvExp ? '\u2191' : '\u2193') + ' vs last mo' : me.length + ' txns';
     var incHint = prvInc > 0 ? (monthInc >= prvInc ? '\u2191' : '\u2193') + ' vs last mo' : mi.length + ' txns';
     statGrid.innerHTML =
-      statTile('Today spent', fmt(todayExp), 'spend', todayExp > 0 ? 'Net today ' + fmt(todayNet) : 'No spend yet') +
-      statTile('Today income', fmt(todayInc), 'income', todayInc > 0 ? '' : 'No income yet') +
-      statTile('Month spend', fmt(monthExp), 'month', expHint) +
-      statTile('Net worth', fmt(assetsTotal), 'assets', banks.length + ' acct' + (banks.length === 1 ? '' : 's') + (utMv > 0 ? ' + funds' : '') + (debtT > 0 ? ' − debts' : ''));
+      statTile('Earned', fmt(monthInc), 'income', incHint) +
+      statTile('Spent', fmt(monthExp), 'spend', todayExp > 0 ? fmt(todayExp) + ' today' : expHint) +
+      statTile('Net worth', fmt(assetsTotal), 'assets', banks.length + ' acct' + (banks.length === 1 ? '' : 's') + (debtT > 0 ? ' \u2212 debts' : ''));
     if (document.body.classList.contains('ft-sync-loading')) {
       statGrid.querySelectorAll('.home-stat__val').forEach(function(el) { el.classList.add('ft-skeleton'); });
     }
@@ -567,20 +580,25 @@ function renderHomeDashboard() {
 
   var qa = document.getElementById('home-quick-actions');
   if (qa) {
-    var iconMap = { expenses: 'expenses', income: 'income', trends: 'trends', report: 'report' };
-    var actions = [
-      { tab: 'expenses', lbl: 'Expense' },
-      { tab: 'income', lbl: 'Income' },
-      { tab: 'trends', lbl: 'Trends' },
-      { tab: 'report', lbl: 'Report' },
-    ];
-    qa.innerHTML = actions.map(function(a) {
-      var ico = typeof ftIconHtml_ === 'function'
-        ? ftIconHtml_(iconMap[a.tab], 'home-quick-btn__svg')
-        : '';
-      return '<button type="button" class="home-quick-btn" data-home-tab="' + a.tab + '">' +
-        '<span class="home-quick-btn__ico" aria-hidden="true">' + ico + '</span>' + esc(a.lbl) + '</button>';
-    }).join('');
+    var qIco = function(id) { return typeof ftIconHtml_ === 'function' ? ftIconHtml_(id, 'home-quick-btn__svg') : ''; };
+    qa.innerHTML =
+      '<button type="button" class="hf-act hf-act--primary" data-home-add="expense">' +
+      '<span class="hf-act__ico" aria-hidden="true">' + qIco('expenses') + '</span>' +
+      '<span><strong>Add expense</strong><small>Log what you spent</small></span></button>' +
+      '<button type="button" class="hf-act" data-home-add="income">' +
+      '<span class="hf-act__ico" aria-hidden="true">' + qIco('income') + '</span>' +
+      '<span><strong>Add income</strong><small>Salary, side jobs</small></span></button>' +
+      '<div class="hf-links">' +
+      '<button type="button" class="hf-link" data-home-tab="trends">' + qIco('trends') + 'Trends</button>' +
+      '<button type="button" class="hf-link" data-home-tab="assets">' + qIco('wallet') + 'Accounts</button>' +
+      '<button type="button" class="hf-link" data-home-tab="report">' + qIco('report') + 'Report</button>' +
+      '</div>';
+    qa.querySelectorAll('[data-home-add]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        if (btn.getAttribute('data-home-add') === 'expense' && typeof focusExpenseForm === 'function') focusExpenseForm();
+        else homeNavTab_(btn.getAttribute('data-home-add') === 'expense' ? 'expenses' : 'income');
+      });
+    });
     qa.querySelectorAll('[data-home-tab]').forEach(function(btn) {
       btn.addEventListener('click', function() { homeNavTab_(btn.getAttribute('data-home-tab')); });
     });
@@ -589,14 +607,22 @@ function renderHomeDashboard() {
   renderHomeRecentMerchants_();
 
   var heroProg = document.getElementById('home-hero-progress');
+  var spentPct = monthInc > 0 ? Math.min(100, Math.round((monthExp / monthInc) * 100)) : (monthExp > 0 ? 100 : 0);
+  var ahead = isCurrentVm && monthInc > 0 && spentPct > monthPct + 5;
   var progressHtml =
     '<div class="home-progress-card__head">' +
-    '<span>Month progress</span><span>Day ' + dayOfMonth + ' / ' + lastDay + '</span></div>' +
-    '<div class="home-progress-track"><div class="home-progress-fill" style="width:' + monthPct + '%"></div></div>' +
+    '<span>' + (monthInc > 0 ? spentPct + '% of income spent' : 'No income logged yet') + '</span>' +
+    '<span>Day ' + dayOfMonth + ' / ' + lastDay + '</span></div>' +
+    '<div class="home-progress-track hf-meter__track">' +
+    '<div class="home-progress-fill' + (ahead ? ' hf-meter__fill--hot' : '') + '" style="width:' + spentPct + '%"></div>' +
+    (isCurrentVm ? '<span class="hf-meter__today" style="left:' + monthPct + '%" title="Today"></span>' : '') +
+    '</div>' +
     '<div class="home-progress-note">' +
-    (isCurrentVm
-      ? monthPct + '% through the month · ' + me.length + ' expenses, ' + mi.length + ' income entries'
-      : 'Historical view — ' + me.length + ' expenses, ' + mi.length + ' income in ' + monthLbl) +
+    (!isCurrentVm
+      ? 'Past month \u2014 ' + me.length + ' expenses, ' + mi.length + ' income entries'
+      : ahead
+        ? 'Spending is running ahead of the month \u2014 ease up a little.'
+        : 'On track \u2014 the marker shows where today falls in the month.') +
     '</div>';
   if (heroProg) {
     heroProg.innerHTML = progressHtml;
@@ -650,8 +676,7 @@ function renderHomeDashboard() {
 
   renderHomeWeekDigest_();
   renderHomePaydayEnvelope_();
-  renderHomeBillsDue_();
-  renderHomeSubsWatch_();
+  renderHomeAttention_(isCurrentVm && daysLeft <= 5);
   renderBudgetPaceCard_('home-budget-pace');
 
   var catsEl = document.getElementById('home-top-cats');
@@ -1860,6 +1885,72 @@ function renderHomeSubsWatch_() {
     '<div class="home-tool-card">' +
     '<div class="home-tool-card__title">Subscriptions</div>' +
     rows.join('') + '</div>';
+}
+
+/** One to-do list for everything on Home that wants the user's action. */
+function renderHomeAttention_(nearMonthEnd) {
+  var el = document.getElementById('home-attention');
+  if (!el) return;
+  var items = [];
+  listOverBudgetCats_().slice(0, 3).forEach(function(o) {
+    items.push({ tone: 'bad', icon: 'target', title: o.cat + ' is over budget',
+      note: fmt(o.over) + ' over the ' + fmt(o.limit) + ' limit', btn: 'Review', tab: 'expenses', filter: o.cat });
+  });
+  recurringUpcomingWithin_(7).filter(function(it) { return !it.logged; }).slice(0, 4).forEach(function(it) {
+    var when = it.days === 0 ? 'today' : (it.days === 1 ? 'tomorrow' : 'in ' + it.days + ' days');
+    items.push({ tone: it.days <= 1 ? 'warn' : 'info', icon: 'recurring', title: (it.r.name || 'Bill') + ' due ' + when,
+      note: fmt(it.r.amount), btn: 'Bills', tab: 'recurring' });
+  });
+  var missed = typeof recurringMissedThisMonth_ === 'function' ? recurringMissedThisMonth_() : [];
+  if (missed.length) {
+    items.push({ tone: 'warn', icon: 'recurring', title: missed.length + ' recurring bill' + (missed.length === 1 ? '' : 's') + ' not logged',
+      note: 'Due earlier this month with no matching entry', btn: 'Log', tab: 'recurring' });
+  }
+  var w = subscriptionWatchdog_();
+  w.priceJump.forEach(function(g) {
+    items.push({ tone: 'warn', icon: 'trends', title: g.label + ' price went up', note: 'Last charge ' + fmt(g.lastAmt), btn: 'Check', tab: 'expenses' });
+  });
+  if (w.missing.length) {
+    items.push({ tone: 'info', icon: 'clipboard', title: w.missing.length + ' subscription' + (w.missing.length === 1 ? '' : 's') + ' not logged this month',
+      note: w.missing.map(function(g) { return g.label; }).slice(0, 3).join(', '), btn: 'Add', tab: 'expenses' });
+  }
+  if (banks.length) {
+    var lastLog = (bankBalanceLog || []).reduce(function(a, r) { return Math.max(a, Number(r.id) || 0); }, 0);
+    var staleDays = lastLog ? Math.floor((Date.now() - lastLog) / 86400000) : null;
+    if (staleDays == null || staleDays > 30) {
+      items.push({ tone: 'info', icon: 'wallet', title: 'Update your bank balances',
+        note: staleDays == null ? 'Keeps net worth and safe-to-spend accurate' : 'Last updated ' + staleDays + ' days ago', btn: 'Update', tab: 'assets' });
+    }
+  }
+  if (nearMonthEnd) {
+    items.push({ tone: 'info', icon: 'report', title: 'Month-end: back up and review', note: 'Export a backup and glance at your report', btn: 'Report', tab: 'report' });
+  }
+
+  var ico = function(id) { return typeof ftIconHtml_ === 'function' ? ftIconHtml_(id, 'hf-todo__svg') : ''; };
+  el.innerHTML =
+    '<div class="panel-hd"><span class="panel-title">Needs attention</span>' +
+    (items.length ? '<span class="hf-count">' + items.length + '</span>' : '') + '</div>' +
+    '<div class="panel-bd">' +
+    (items.length
+      ? '<ul class="hf-todo">' + items.map(function(it, i) {
+        return '<li class="hf-todo__item hf-todo__item--' + it.tone + '">' +
+          '<span class="hf-todo__ico" aria-hidden="true">' + ico(it.icon) + '</span>' +
+          '<span class="hf-todo__body"><strong>' + esc(it.title) + '</strong><small>' + esc(it.note) + '</small></span>' +
+          '<button type="button" class="hf-todo__btn" data-att="' + i + '">' + esc(it.btn) + '</button></li>';
+      }).join('') + '</ul>'
+      : '<div class="hf-clear"><span class="hf-clear__emoji" aria-hidden="true">\u{1F33F}</span>' +
+        '<div><strong>All caught up</strong><small>No bills due, budgets on track. Nice work!</small></div></div>') +
+    '</div>';
+  el.querySelectorAll('[data-att]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var it = items[Number(btn.getAttribute('data-att'))];
+      homeNavTab_(it.tab);
+      if (it.filter && typeof activeFilter !== 'undefined') {
+        activeFilter = it.filter;
+        if (typeof render === 'function') render();
+      }
+    });
+  });
 }
 
 function lastMerchantExpense_(name, place) {

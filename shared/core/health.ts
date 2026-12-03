@@ -87,7 +87,7 @@ export function computeFinancialHealth(input: HealthInput): HealthResult {
     },
   ];
 
-  const scored = pillars.filter((p) => p.score != null);
+  const scored = emScore == null && savScore == null ? [] : pillars.filter((p) => p.score != null);
   const score = scored.length
     ? Math.round(scored.reduce((a, p) => a + (p.score as number), 0) / scored.length)
     : null;

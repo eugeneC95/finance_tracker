@@ -5,9 +5,8 @@ import { computeFinancialHealth } from '../shared/core/health.js';
 describe('computeFinancialHealth', () => {
   it('returns no score without data', () => {
     const r = computeFinancialHealth({ avgMonthlyExpense: 0, avgMonthlyIncome: 0, liquidCash: 0, totalDebt: 0 });
-    // debt pillar is 0% with no debt and no income, so it still scores
-    assert.equal(r.pillars[0].score, null);
-    assert.equal(r.pillars[1].score, null);
+    assert.equal(r.score, null);
+    assert.match(r.nextStep, /Add a month/);
   });
 
   it('scores a healthy profile as Strong', () => {

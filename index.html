@@ -111,14 +111,14 @@
 <link rel="icon" href="icons/icon192.png" type="image/png"/>
 <link rel="apple-touch-icon" href="icons/icon192.png"/>
 <title>Finance Tracker</title>
-<link rel="stylesheet" href="styles/fonts.css?v=158"/>
-<link rel="stylesheet" href="styles/reset.css?v=158"/>
-<link rel="stylesheet" href="styles/tokens.css?v=158"/>
-<link rel="stylesheet" href="styles/base.css?v=158"/>
-<link rel="stylesheet" href="styles/components.css?v=158"/>
-<link rel="stylesheet" href="styles/mobile.css?v=158"/>
-<link rel="stylesheet" href="theme-modern.css?v=158"/>
-<link rel="stylesheet" href="styles/home-warm.css?v=158"/>
+<link rel="stylesheet" href="styles/fonts.css?v=159"/>
+<link rel="stylesheet" href="styles/reset.css?v=159"/>
+<link rel="stylesheet" href="styles/tokens.css?v=159"/>
+<link rel="stylesheet" href="styles/base.css?v=159"/>
+<link rel="stylesheet" href="styles/components.css?v=159"/>
+<link rel="stylesheet" href="styles/mobile.css?v=159"/>
+<link rel="stylesheet" href="theme-modern.css?v=159"/>
+<link rel="stylesheet" href="styles/home-warm.css?v=159"/>
 
 
 </head>
@@ -212,7 +212,7 @@
   var BRIDGE_KEY       = 'ft_unlock_bridge';
   var MAX              = 6;
   // Shown on lock overlay (#lk-ver). Use build number + local wall date and 24h time so users see when this HTML was cut (bump all ?v= + CACHE when precached assets change).
-  var BUILD_VERSION    = 'v158 · 2026-12-03 16:40';
+  var BUILD_VERSION    = 'v159 · 2026-12-03 17:30';
 
   var ov = document.getElementById('lock-overlay');
   if (!ov) return;
@@ -400,7 +400,7 @@
       <h2>Home</h2>
       <p class="sub" id="home-header-sub">Your financial snapshot for <span class="ft-month-hint ft-month-hint--desk">the month selected in the sidebar</span><span class="ft-month-hint ft-month-hint--mob">the month shown above</span>.</p>
     </div>
-    <div class="page-body home-body">
+    <div class="page-body home-body hf">
       <section class="ft-onboarding card" id="home-onboarding" hidden aria-label="Get started">
         <div class="ft-onboarding__body">
           <div class="ft-onboarding__ico" aria-hidden="true"><svg class="ft-ico"><use href="assets/ft-icons.svg#ft-icon-expenses"/></svg></div>
@@ -413,58 +413,59 @@
         <button type="button" class="ft-onboarding__dismiss" id="home-onboarding-dismiss" aria-label="Dismiss">Not now</button>
       </section>
 
-      <div class="ft-budget-alert" id="home-budget-alert" hidden role="alert"></div>
-
-      <section class="card home-hero-card" aria-label="Month overview">
-        <div class="home-hero-card__top">
-          <div>
-            <div class="home-hero-card__date" id="home-date-label">Today</div>
-            <div class="home-hero-card__month" id="home-month-label">—</div>
-          </div>
-          <div class="home-hero-card__days" id="home-days-left">—</div>
+      <header class="hf-greet">
+        <div>
+          <div class="hf-greet__hello" id="home-greeting">Hello</div>
+          <div class="hf-greet__date" id="home-date-label">Today</div>
         </div>
+        <div class="hf-greet__month">
+          <span id="home-month-label">—</span>
+          <span class="hf-greet__days" id="home-days-left">—</span>
+        </div>
+      </header>
+
+      <section class="card home-hero-card hf-hero" aria-label="Month overview">
         <div class="home-hero-card__main">
-          <div class="home-hero-card__label">Net this month</div>
+          <div class="home-hero-card__label" id="home-hero-label">Safe to spend today</div>
           <div class="home-hero-card__value" id="home-month-net">RM 0</div>
           <div class="home-hero-card__sub" id="home-month-sub"></div>
         </div>
-        <div class="home-stat-grid" id="home-stat-grid"></div>
-        <div class="home-hero-progress" id="home-hero-progress"></div>
-        <div class="home-hero-week" id="home-hero-week" hidden aria-label="This week"></div>
-        <div class="home-hero-tools" id="home-envelope" hidden></div>
-        <div class="home-hero-tools" id="home-bills-due" hidden></div>
-        <div class="home-hero-tools" id="home-subs-watch" hidden></div>
+        <div class="hf-meter" id="home-hero-progress"></div>
+        <div class="home-stat-grid hf-trio" id="home-stat-grid"></div>
       </section>
 
-      <div class="home-quick-actions" id="home-quick-actions" aria-label="Quick navigation"></div>
+      <div class="hf-actions" id="home-quick-actions" aria-label="Quick add"></div>
+      <div class="hf-merchants" id="home-recent-merchants" hidden></div>
 
-      <details class="home-explore-fold" id="home-explore-fold">
+      <section class="card hf-attention" id="home-attention" aria-label="Needs attention"></section>
+
+      <div class="hf-grid">
+        <div class="card" id="home-recent"></div>
+        <div class="card" id="home-top-cats"></div>
+      </div>
+
+      <div class="card home-health" id="home-health" hidden></div>
+
+      <details class="home-explore-fold hf-more" id="home-explore-fold">
         <summary class="home-explore-fold__summary">
-          <span class="home-explore-fold__title">More detail</span>
-          <span class="home-explore-fold__hint">Activity, budgets, merchants, insights</span>
+          <span class="home-explore-fold__title">More insights</span>
+          <span class="home-explore-fold__hint">Weekly recap, budgets, savings, net worth</span>
         </summary>
-        <div class="home-explore-fold__body">
-      <div class="card mb-5 home-merchant-card" id="home-recent-merchants" hidden></div>
-      <div class="card mb-5 home-health" id="home-health" hidden></div>
-      <div class="card mb-5" id="home-budget-pace" hidden></div>
-      <div class="home-grid">
-        <div class="home-col">
-          <div class="card mb-5" id="home-recent"></div>
-          <div class="card mb-5" id="home-top-cats"></div>
-          <div class="card mb-5" id="home-insights"></div>
-        </div>
-        <div class="home-col">
-          <div class="card mb-5" id="home-nw-mini" hidden>
+        <div class="home-explore-fold__body hf-more__body">
+          <div class="card hf-week" id="home-hero-week" hidden aria-label="This week"></div>
+          <div class="card" id="home-envelope" hidden></div>
+          <div class="card" id="home-budget-pace" hidden></div>
+          <div class="card" id="home-insights"></div>
+          <div class="card" id="home-budgets"></div>
+          <div class="card" id="home-savings"></div>
+          <div class="card" id="home-recurring"></div>
+          <div class="card" id="home-nw-mini" hidden>
             <div class="panel-hd"><span class="panel-title">Net worth trend</span></div>
             <div class="panel-bd"><div id="home-nw-chart"></div></div>
           </div>
-          <div class="card mb-5" id="home-savings"></div>
-          <div class="card mb-5" id="home-recurring"></div>
-          <div class="card mb-5" id="home-budgets"></div>
-        </div>
-      </div>
-
-      <div class="card mb-5" id="home-checklist"></div>
+          <div hidden id="home-bills-due"></div>
+          <div hidden id="home-subs-watch"></div>
+          <div hidden id="home-checklist"></div>
         </div>
       </details>
     </div>
@@ -1540,7 +1541,7 @@
           <div class="card">
             <div class="panel-bd">
               <div style="font-size:var(--f-sm);color:var(--ink2);line-height:1.5">
-                <strong>Finance Tracker</strong> · build <span id="ft-build-stamp" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace">v158 · 2026-12-03 16:40</span>
+                <strong>Finance Tracker</strong> · build <span id="ft-build-stamp" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace">v159 · 2026-12-03 17:30</span>
               </div>
               <details class="sync-help-details" style="margin-top:12px">
                 <summary class="sync-help-summary">Privacy &amp; offline use</summary>
@@ -1877,8 +1878,8 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<div id="ft-build" style="position:fixed;bottom:6px;right:8px;font-size:10px;color:var(--ink3);opacity:.5;pointer-events:none;z-index:1">v158 · 2026-12-03 16:40</div>
-<script src="build-id.js?v=158"></script>
+<div id="ft-build" style="position:fixed;bottom:6px;right:8px;font-size:10px;color:var(--ink3);opacity:.5;pointer-events:none;z-index:1">v159 · 2026-12-03 17:30</div>
+<script src="build-id.js?v=159"></script>
 <script>
 (function syncBuildStamp_(){
   if (!window.FT_BUILD) return;
@@ -1889,14 +1890,14 @@
   });
 })();
 </script>
-<script type="module" src="shared/main.js?v=158"></script>
-<script defer src="shared/app.js?v=158"></script>
-<script defer src="shared/sync-auth.js?v=158"></script>
-<script defer src="shared/sync-transport.js?v=158"></script>
-<script defer src="shared/sync.js?v=158"></script>
-<script defer src="shared/features.js?v=158"></script>
-<script defer src="shared/receipts.js?v=158"></script>
-<script defer src="shared/extras.js?v=158"></script>
+<script type="module" src="shared/main.js?v=159"></script>
+<script defer src="shared/app.js?v=159"></script>
+<script defer src="shared/sync-auth.js?v=159"></script>
+<script defer src="shared/sync-transport.js?v=159"></script>
+<script defer src="shared/sync.js?v=159"></script>
+<script defer src="shared/features.js?v=159"></script>
+<script defer src="shared/receipts.js?v=159"></script>
+<script defer src="shared/extras.js?v=159"></script>
 <script>
 // ── Service worker: register and auto-reload when a new version installs ──
 if ('serviceWorker' in navigator) {
