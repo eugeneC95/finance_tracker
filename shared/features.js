@@ -894,6 +894,7 @@ function renderHomeDashboard() {
   }
 
   renderHomeNwMini_();
+  renderHomeHealth_();
 
   var tw = document.getElementById('today-widget');
   if (tw) tw.hidden = true;
@@ -1165,6 +1166,67 @@ function renderHomeNwMini_() {
   if (!wrap) return;
   if (typeof renderNetWorthChart === 'function') renderNetWorthChart('home-nw-chart');
   wrap.hidden = !networthHist || networthHist.length < 1;
+}
+
+/** Averages income/expense over the last 3 completed months. */
+function healthInputs_() {
+  var now = new Date();
+  var yms = [];
+  for (var i = 1; i <= 3; i++) {
+    var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    yms.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
+  }
+  function inWindow(date) { return yms.indexOf(String(date || '').slice(0, 7)) !== -1; }
+  function activeMonths(list) {
+    var seen = {};
+    list.forEach(function(x) { if (inWindow(x.date)) seen[String(x.date).slice(0, 7)] = 1; });
+    return Math.max(1, Object.keys(seen).length);
+  }
+  var exps = expenses.filter(function(e) {
+    return !(typeof isTransferExpense_ === 'function' && isTransferExpense_(e)) && inWindow(e.date);
+  });
+  var incs = incomes.filter(function(x) { return !x.transfer && inWindow(x.date); });
+  var months = activeMonths(exps.concat(incs));
+  var sum = function(list) { return list.reduce(function(a, x) { return a + (Number(x.amount) || 0); }, 0); };
+  var rate = typeof fxRateToBase === 'function' ? fxRateToBase : function() { return 1; };
+  return {
+    avgMonthlyExpense: sum(exps) / months,
+    avgMonthlyIncome: sum(incs) / months,
+    liquidCash: banks.filter(function(b) { return b.kind !== 'epf'; })
+      .reduce(function(a, b) { return a + bankBalanceInBase(b); }, 0),
+    totalDebt: liabilities.reduce(function(a, l) { return a + (Number(l.amount) || 0) * rate(l.currency); }, 0),
+  };
+}
+
+function renderHomeHealth_() {
+  var el = document.getElementById('home-health');
+  var compute = ftCore_().computeFinancialHealth;
+  if (!el || !compute) return;
+  var r = compute(healthInputs_());
+  if (r.score == null) { el.hidden = true; el.innerHTML = ''; return; }
+  function fmtVal(p) {
+    if (p.value == null) return '—';
+    if (p.key === 'emergency') return p.value.toFixed(1) + ' mo';
+    return Math.round(p.value) + '%';
+  }
+  el.hidden = false;
+  el.innerHTML =
+    '<div class="panel-hd"><span class="panel-title">Financial health</span>' +
+    '<span class="home-health__score home-health__score--' + (r.score >= 75 ? 'good' : r.score >= 40 ? 'ok' : 'bad') + '">' +
+    r.score + ' · ' + esc(r.grade) + '</span></div>' +
+    '<div class="panel-bd">' +
+    '<div class="home-health__pillars">' +
+    r.pillars.map(function(p) {
+      return '<div class="home-health__pillar home-health__pillar--' + p.tone + '" title="' + esc(p.tip) + '">' +
+        '<div class="home-health__label">' + esc(p.label) + '</div>' +
+        '<div class="home-health__value">' + fmtVal(p) + '</div>' +
+        '<div class="home-health__bar"><span style="width:' + (p.score || 0) + '%"></span></div>' +
+        '</div>';
+    }).join('') +
+    '</div>' +
+    '<p class="home-health__next"><strong>Next step:</strong> ' + esc(r.nextStep) + '</p>' +
+    '<p class="ft-note" style="margin:0">Based on the last 3 full months. EPF excluded from emergency cash.</p>' +
+    '</div>';
 }
 
 function renderCatRulesPanel_() {

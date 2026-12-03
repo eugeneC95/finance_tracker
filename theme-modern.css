@@ -2839,3 +2839,20 @@ body.settings-view-essentials .settings-search-wrap {
 .home-tool-row em { font-style: normal; opacity: 0.7; }
 .tr-whatif-out { margin-top: 8px; font-size: 15px; }
 #assets-nav-stale { color: var(--ink); }
+
+/* Financial health card */
+.home-health__score { font-size: var(--f-sm); font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.home-health__score--good { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
+.home-health__score--ok { color: #d97706; background: color-mix(in srgb, #d97706 14%, transparent); }
+.home-health__score--bad { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }
+.home-health__pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.home-health__pillar { --tone: var(--ink3); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.home-health__pillar--good { --tone: var(--green); }
+.home-health__pillar--ok { --tone: #d97706; }
+.home-health__pillar--bad { --tone: var(--red); }
+.home-health__label { font-size: var(--f-xs, 12px); color: var(--ink3); }
+.home-health__value { font-size: 1.15rem; font-weight: 700; color: var(--tone); margin: 2px 0 6px; }
+.home-health__bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.home-health__bar span { display: block; height: 100%; background: var(--tone); }
+.home-health__next { margin: 12px 0 6px; font-size: var(--f-sm); color: var(--ink2); }
+@media (max-width: 480px) { .home-health__pillars { grid-template-columns: 1fr; } }
