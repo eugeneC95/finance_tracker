@@ -1,4 +1,4 @@
-const CACHE = 'ft-v161';
+const CACHE = 'ft-v162';
 const SHELL = [
   './build-id.js',
   './lock.html',
@@ -11,6 +11,7 @@ const SHELL = [
   './styles/mobile.css',
   './theme-modern.css',
   './styles/home-warm.css',
+  './styles/funds-warm.css',
   './assets/brand-logo.svg',
   './assets/ft-icons.svg',
   './assets/fonts/plus-jakarta-sans-400.woff2',

@@ -1,0 +1,195 @@
+/* Assets → Funds — warm row layout. Scoped to the Funds pane. */
+#assets-pane-invest {
+  --fw-bg: #fff8f1;
+  --fw-card: #fffdfa;
+  --fw-ink: #3b2a22;
+  --fw-ink2: #6b5448;
+  --fw-ink3: #9a8276;
+  --fw-line: #f3e3d6;
+  --fw-coral: #ff8a65;
+  --fw-coral-ink: #c4532f;
+  --fw-mint: #d3f0e1;
+  --fw-mint-ink: #2f8a63;
+  --fw-rose: #ffdde1;
+  --fw-rose-ink: #c4485a;
+  --fw-shadow: 0 6px 20px rgba(160, 90, 50, 0.08), 0 1px 3px rgba(160, 90, 50, 0.06);
+  border-radius: 22px;
+  border-color: var(--fw-line);
+  background: var(--fw-card);
+  box-shadow: var(--fw-shadow);
+}
+body.dark #assets-pane-invest {
+  --fw-bg: #221a16;
+  --fw-card: #2b211c;
+  --fw-ink: #f6e9df;
+  --fw-ink2: #d6c2b5;
+  --fw-ink3: #a89284;
+  --fw-line: #3d2f28;
+  --fw-coral-ink: #ffb08f;
+  --fw-mint: #1f3d31;
+  --fw-mint-ink: #7fd8ac;
+  --fw-rose: #4a252b;
+  --fw-rose-ink: #ff9aa8;
+  --fw-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+#assets-pane-invest .panel-title { font-weight: 800; font-size: 1rem; color: var(--fw-ink); text-transform: none; letter-spacing: 0; }
+#assets-pane-invest .assets-section__total { color: var(--fw-ink); font-weight: 800; }
+
+#assets-pane-invest #ut-dash-date { min-width: 9.5rem !important; flex: 0 0 auto !important; }
+
+/* Gain chip */
+#assets-pane-invest .ut-chip {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--fw-bg);
+  color: var(--fw-ink3);
+  font-style: normal;
+  font-size: var(--f-xs);
+  font-weight: 800;
+  white-space: nowrap;
+}
+#assets-pane-invest .ut-chip--pos { background: var(--fw-mint); color: var(--fw-mint-ink); }
+#assets-pane-invest .ut-chip--neg { background: var(--fw-rose); color: var(--fw-rose-ink); }
+
+/* Summary board */
+#assets-pane-invest .ut-board {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.6fr) minmax(15rem, 1.2fr);
+  align-items: center;
+  gap: 14px 20px;
+  padding: 18px 20px;
+  border: none;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fff1e6 0%, #ffe3d3 100%);
+}
+body.dark #assets-pane-invest .ut-board { background: linear-gradient(135deg, #3a2a22 0%, #4a3127 100%); }
+#assets-pane-invest .ut-board__stat span,
+#assets-pane-invest .ut-board__save .lbl {
+  font-size: var(--f-xs);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 700;
+  color: var(--fw-ink2);
+}
+#assets-pane-invest .ut-board__stat strong { color: var(--fw-ink); font-size: clamp(18px, 2vw, 22px); }
+#assets-pane-invest .ut-board__stat--main strong { font-size: clamp(22px, 2.6vw, 28px); }
+#assets-pane-invest .ut-board__save {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.7);
+}
+body.dark #assets-pane-invest .ut-board__save { background: rgba(255, 255, 255, 0.06); }
+#assets-pane-invest .ut-board__save-row input,
+#assets-pane-invest .ut-fund__nav-row input {
+  border: 1px solid var(--fw-line);
+  border-radius: 12px;
+  background: var(--fw-card);
+  color: var(--fw-ink);
+}
+#assets-pane-invest .btn-primary {
+  border-radius: 12px;
+  background: var(--fw-coral);
+  border-color: var(--fw-coral);
+  color: #fff;
+}
+
+/* Fund list */
+#assets-pane-invest .ut-list { display: flex; flex-direction: column; gap: 10px; }
+#assets-pane-invest .ut-fund {
+  border: 1px solid var(--fw-line);
+  border-radius: 18px;
+  background: var(--fw-card);
+  box-shadow: none;
+}
+#assets-pane-invest .ut-fund--ok { border-color: var(--fw-mint-ink); box-shadow: inset 4px 0 0 var(--fw-mint-ink); }
+#assets-pane-invest .ut-fund__face {
+  grid-template-columns: minmax(0, 1.6fr) 96px minmax(0, 1fr) minmax(13rem, 1fr);
+  grid-template-areas: "who trend worth nav";
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 18px;
+}
+#assets-pane-invest .ut-fund__who strong {
+  font-size: 1rem;
+  color: var(--fw-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#assets-pane-invest .ut-fund__who span { color: var(--fw-ink3); }
+#assets-pane-invest .ut-fund__cost { color: var(--fw-ink2) !important; font-weight: 600; }
+
+#assets-pane-invest .ut-fund__trend { grid-area: trend; color: var(--fw-ink3); }
+#assets-pane-invest .ut-fund--pos .ut-fund__trend { color: var(--fw-mint-ink); }
+#assets-pane-invest .ut-fund--neg .ut-fund__trend { color: var(--fw-rose-ink); }
+#assets-pane-invest .ut-spark { display: block; width: 96px; height: 28px; margin: 0; }
+
+#assets-pane-invest .ut-fund__worth { grid-area: worth; text-align: right; min-width: 0; }
+#assets-pane-invest .ut-fund__worth strong {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--fw-ink);
+  white-space: nowrap;
+}
+#assets-pane-invest .ut-fund__worth small { display: block; color: var(--fw-ink3); font-size: var(--f-xs); }
+
+#assets-pane-invest .ut-fund__nav {
+  grid-area: nav;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--fw-bg);
+}
+#assets-pane-invest .ut-fund--ok .ut-fund__nav { background: var(--fw-mint); }
+#assets-pane-invest .ut-fund__nav-lbl {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: var(--f-xs);
+  font-weight: 800;
+  color: var(--fw-ink2);
+}
+#assets-pane-invest .ut-fund--ok .ut-fund__nav-lbl { color: var(--fw-mint-ink); }
+#assets-pane-invest .ut-fund__nav-lbl small { font-weight: 600; color: var(--fw-ink3); }
+#assets-pane-invest .ut-fund__nav-row { gap: 6px; }
+#assets-pane-invest .ut-fund__nav-row input { padding: 8px 10px; }
+#assets-pane-invest .ut-fund__nav-row .btn { padding: 8px 14px; }
+
+#assets-pane-invest .ut-fund__more {
+  border-top: 1px dashed var(--fw-line);
+  background: transparent;
+  padding: 0 18px 12px;
+}
+#assets-pane-invest .ut-fund__more > summary { color: var(--fw-ink3); font-size: var(--f-xs); padding: 8px 0; }
+
+#assets-pane-invest .assets-add-panel > summary { color: var(--fw-coral-ink); font-weight: 800; }
+
+@media (max-width: 1100px) {
+  #assets-pane-invest .ut-fund__face {
+    grid-template-columns: minmax(0, 1fr) 96px minmax(0, auto);
+    grid-template-areas:
+      "who trend worth"
+      "nav nav nav";
+  }
+}
+@media (max-width: 800px) {
+  #assets-pane-invest .ut-board { grid-template-columns: 1fr 1fr; }
+  #assets-pane-invest .ut-board__stat--main { grid-column: 1 / -1; }
+  #assets-pane-invest .ut-board__save { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  #assets-pane-invest .ut-board__save-row { flex-wrap: wrap !important; }
+  #assets-pane-invest .ut-board__save-row > * { flex: 1 1 100% !important; width: 100% !important; }
+  #assets-pane-invest .ut-fund__who * { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  #assets-pane-invest .ut-fund__face {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "who worth"
+      "nav nav";
+    padding: 14px;
+  }
+  #assets-pane-invest .ut-fund__trend { display: none; }
+}

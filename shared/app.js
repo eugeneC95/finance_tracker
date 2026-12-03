@@ -953,16 +953,19 @@ function utPrevRealNav_(fundId) {
 }
 
 function utSparkHtml_(fundId) {
-  const pts = utNavRealSeries_(fundId).slice(-8);
+  const pts = utNavRealSeries_(fundId).slice(-12);
   if (pts.length < 2) return '';
   const vals = pts.map(function(p) { return p.nav; });
   const min = Math.min.apply(null, vals);
   const max = Math.max.apply(null, vals);
   const rng = max - min || 1;
-  return '<span class="ut-spark" aria-hidden="true">' + vals.map(function(v) {
-    const h = 5 + ((v - min) / rng) * 18;
-    return '<i style="height:' + h.toFixed(1) + 'px"></i>';
-  }).join('') + '</span>';
+  const w = 96, h = 28;
+  const coords = vals.map(function(v, i) {
+    return (i / (vals.length - 1) * w).toFixed(1) + ',' + (h - 3 - ((v - min) / rng) * (h - 6)).toFixed(1);
+  });
+  return '<svg class="ut-spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true">' +
+    '<polyline points="' + coords.join(' ') + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+    '</svg>';
 }
 
 function saveUtDashRow_(fundId, skipSnap) {
@@ -1048,12 +1051,15 @@ function renderUtDashboard_() {
 
   el.innerHTML =
     '<div class="ut-board">' +
-    '<div class="ut-board__stat"><span>Initial cost</span><strong>' + (costAny ? esc(fmt(totalCost)) : '—') + '</strong></div>' +
-    '<div class="ut-board__stat"><span>Price now</span><strong>' + esc(fmt(totalMv)) + '</strong></div>' +
-    '<div class="ut-board__stat"><span>P&amp;L</span><strong class="' + (pnlAny ? (totalPnl >= 0 ? 'pos' : 'neg') : '') + '">' +
-    (pnlAny ? esc(compact(totalPnl, { signed: true })) : '—') + '</strong></div>' +
+    '<div class="ut-board__stat ut-board__stat--main"><span>Worth now</span><strong>' + esc(fmt(totalMv)) + '</strong>' +
+    (pnlAny
+      ? '<em class="ut-chip ut-chip--' + (totalPnl >= 0 ? 'pos' : 'neg') + '">' + esc(compact(totalPnl, { signed: true })) +
+        (costAny && totalCost > 0 ? ' · ' + (totalPnl >= 0 ? '+' : '') + ((totalPnl / totalCost) * 100).toFixed(1) + '%' : '') + '</em>'
+      : '') + '</div>' +
+    '<div class="ut-board__stat"><span>You put in</span><strong>' + (costAny ? esc(fmt(totalCost)) : '—') + '</strong></div>' +
+    '<div class="ut-board__stat"><span>Funds</span><strong>' + utHoldings.length + '</strong></div>' +
     '<div class="ut-board__save">' +
-    '<label class="lbl" for="ut-dash-date">NAV date</label>' +
+    '<label class="lbl" for="ut-dash-date">Update prices for</label>' +
     '<div class="ut-board__save-row">' +
     '<input type="date" id="ut-dash-date" value="' + esc(dashDate) + '"/>' +
     '<button type="button" class="btn btn-primary" id="ut-dash-save-all">Save all</button>' +
@@ -1133,29 +1139,34 @@ function renderUnitTrustPanel() {
 
     const face = document.createElement('div');
     face.className = 'ut-fund__face';
+    const pnlPct = pnl != null && costBasis ? (pnl / costBasis) * 100 : null;
+    const lastLbl = last && typeof parseTxDate === 'function' && parseTxDate(last.date)
+      ? parseTxDate(last.date).toLocaleDateString('en-MY', { day: 'numeric', month: 'short' })
+      : (last ? last.date : '');
     face.innerHTML =
       '<div class="ut-fund__who">' +
-      '<strong>' + esc(h.name) + '</strong>' +
-      '<span>' + esc(utKindLabel(h.kind)) + ' · ' + esc(curCode) +
+      '<strong title="' + esc(h.name) + '">' + esc(h.name) + '</strong>' +
+      '<span>' + esc(utKindLabel(h.kind)) +
       (h.units ? ' · ' + h.units.toLocaleString('en-MY', { maximumFractionDigits: 4 }) + ' units' : '') +
-      (todayLogged ? ' · saved' : '') + '</span>' +
-      utSparkHtml_(h.id) +
+      (curCode !== 'MYR' ? ' · ' + esc(curCode) : '') + '</span>' +
+      '<span class="ut-fund__cost">Cost ' + esc(costTxt) +
+      (avgCost != null ? ' · ' + esc(avgCost.toFixed(4)) + '/unit' : '') + '</span>' +
       '</div>' +
-      '<div class="ut-fund__quote ut-fund__vs">' +
-      '<div class="ut-fund__vs-row"><span>Initial cost</span><strong>' + esc(costTxt) + '</strong>' +
-      (avgCost != null ? '<small>' + esc(avgCost.toFixed(4)) + ' / unit</small>' : '') +
-      '</div>' +
-      '<div class="ut-fund__vs-row"><span>Price now</span><strong>' + esc(nowTxt) + '</strong>' +
-      (last ? '<small>NAV ' + esc(last.nav.toFixed(4)) + '</small>' : '') +
+      '<div class="ut-fund__trend">' + utSparkHtml_(h.id) + '</div>' +
+      '<div class="ut-fund__worth">' +
+      '<strong>' + esc(nowTxt) + '</strong>' +
       (mv != null && curCode !== 'MYR' ? '<small>≈ ' + esc(fmt(utHoldingMvBase(h))) + '</small>' : '') +
-      '</div>' +
-      '<div class="ut-fund__vs-row"><span>Gain / loss</span><strong class="' + chgCls + '">' +
-      (pnlTxt ? esc(pnlTxt) : '—') + '</strong></div>' +
+      (pnlTxt
+        ? '<span class="ut-chip ut-chip--' + chgCls + '">' + esc(pnlTxt) +
+          (pnlPct != null ? ' · ' + (pnlPct >= 0 ? '+' : '') + pnlPct.toFixed(1) + '%' : '') + '</span>'
+        : '<span class="ut-chip">Add cost to see gain</span>') +
       '</div>' +
       '<div class="ut-fund__nav">' +
-      '<label class="lbl">NAV / unit</label>' +
+      '<label class="ut-fund__nav-lbl" for="ut-nav-' + h.id + '">' +
+      (todayLogged ? '\u2713 NAV saved' : 'NAV / unit') +
+      (last ? '<small>last ' + esc(last.nav.toFixed(4)) + ' · ' + esc(lastLbl) + '</small>' : '') + '</label>' +
       '<div class="ut-fund__nav-row">' +
-      '<input type="number" data-ut-dash-nav="' + h.id + '" min="0" step="0.0001" inputmode="decimal" value="' + esc(navVal) + '" aria-label="NAV for ' + esc(h.name) + '"/>' +
+      '<input type="number" id="ut-nav-' + h.id + '" data-ut-dash-nav="' + h.id + '" min="0" step="0.0001" inputmode="decimal" value="' + esc(navVal) + '" aria-label="NAV for ' + esc(h.name) + '"/>' +
       '<button type="button" class="btn btn-primary" data-ut-dash-save="' + h.id + '">Save</button>' +
       '</div></div>';
     card.appendChild(face);
